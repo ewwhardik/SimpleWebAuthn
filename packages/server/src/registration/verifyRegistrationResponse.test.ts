@@ -1652,6 +1652,38 @@ Deno.test('should raise on trailing slash in origin for expectedOrigin', async (
   assert(error.message.includes('Remove the trailing "/"'), 'did not include remediation');
 });
 
+Deno.test('should reject attestationObject wrapped in a CBOR tag', async () => {
+  const error = await assertRejects(
+    () =>
+      verifyRegistrationResponse({
+        response: {
+          id: 'AAAA',
+          rawId: 'AAAA',
+          type: 'public-key',
+          response: {
+            // CBOR Tag 999 (0xd903e7) wrapping {"fmt": "none", "attStmt": {}, "authData": h""}
+            attestationObject: '2QOnomNmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YUA',
+            clientDataJSON: isoBase64URL.fromUTF8String(
+              JSON.stringify({
+                type: 'webauthn.create',
+                challenge: 'dGVzdC1jaGFsbGVuZ2U',
+                origin: 'https://example.com',
+              }),
+            ),
+          },
+          clientExtensionResults: {},
+        },
+        expectedChallenge: 'dGVzdC1jaGFsbGVuZ2U',
+        expectedOrigin: 'https://example.com',
+        expectedRPID: 'example.com',
+      }),
+    Error,
+    'Attestation object did not decode to a CBOR map',
+  );
+
+  assert(error.message.includes('CBOR map'));
+});
+
 /**
  * Various Attestations Below
  */

@@ -9,9 +9,15 @@ import type { Uint8Array_ } from '../types/index.ts';
 export function decodeAttestationObject(
   attestationObject: Uint8Array_,
 ): AttestationObject {
-  return _decodeAttestationObjectInternals.stubThis(
+  const decoded = _decodeAttestationObjectInternals.stubThis(
     isoCBOR.decodeFirst<AttestationObject>(attestationObject),
   );
+
+  if (!(decoded instanceof Map)) {
+    throw new Error('Attestation object did not decode to a CBOR map');
+  }
+
+  return decoded;
 }
 
 export type AttestationFormat =

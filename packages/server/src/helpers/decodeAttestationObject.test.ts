@@ -1,7 +1,7 @@
-import { assert, assertEquals } from '@std/assert';
+import { assert, assertEquals, assertThrows } from '@std/assert';
 
 import { decodeAttestationObject } from './decodeAttestationObject.ts';
-import { isoBase64URL } from './iso/index.ts';
+import { isoBase64URL, isoCBOR } from './iso/index.ts';
 
 Deno.test('should decode base64url-encoded indirect attestationObject', () => {
   const decoded = decodeAttestationObject(
@@ -54,4 +54,33 @@ Deno.test('should decode base64url-encoded direct attestationObject', () => {
   assert(decoded.get('attStmt').get('sig'));
   assert(decoded.get('attStmt').get('x5c'));
   assert(decoded.get('authData'));
+});
+
+Deno.test('should reject CBOR-tagged attestationObject', () => {
+  // {"fmt": "none", "attStmt": {}, "authData": h""}
+  const validMap = isoBase64URL.toBuffer(
+    'o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YUA',
+    'base64url',
+  );
+  // Prepend CBOR Tag 999 (0xd903e7) and self-describe Tag 55799 (0xd9d9f7)
+  const tag999 = new Uint8Array([0xd9, 0x03, 0xe7, ...validMap]);
+  const tag55799 = new Uint8Array([0xd9, 0xd9, 0xf7, ...validMap]);
+
+  for (const taggedAttObj of [tag999, tag55799]) {
+    assertThrows(
+      () => decodeAttestationObject(taggedAttObj),
+      Error,
+      'Attestation object did not decode to a CBOR map',
+    );
+  }
+});
+
+Deno.test('should reject non-map CBOR values for attestationObject', () => {
+  const encodedArray = isoCBOR.encode(['not', 'a', 'map']);
+
+  assertThrows(
+    () => decodeAttestationObject(encodedArray),
+    Error,
+    'Attestation object did not decode to a CBOR map',
+  );
 });
