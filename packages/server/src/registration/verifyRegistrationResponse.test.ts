@@ -57,6 +57,7 @@ Deno.test('should verify FIDO U2F attestation', async () => {
     '00000000-0000-0000-0000-000000000000',
   );
   assertEquals(verification.registrationInfo?.credentialType, 'public-key');
+  assertEquals(verification.registrationInfo?.pubKeyAlg, COSEALG.ES256);
   assertEquals(verification.registrationInfo?.userVerified, false);
   assertEquals(
     verification.registrationInfo?.attestationObject,
@@ -114,6 +115,7 @@ Deno.test('should verify Packed (X5C) attestation', async () => {
     verification.registrationInfo?.credential.id,
     '4rrvMciHCkdLQ2HghazIp1sMc8TmV8W8RgoX-x8tqV_1AmlqWACqUK8mBGLandr-htduQKPzgb2yWxOFV56Tlg',
   );
+  assertEquals(verification.registrationInfo?.pubKeyAlg, COSEALG.ES256);
 });
 
 Deno.test('should verify None attestation', async () => {
@@ -1466,6 +1468,7 @@ Deno.test('should verify ML-DSA-44 registration response', async () => {
     // Test happy path
     const verification = await verifyRegistrationResponse(options);
     assert(verification.verified);
+    assertEquals(verification.registrationInfo.pubKeyAlg, COSEALG.ML_DSA_44);
   } else {
     // Test no-PQC path
     const error = await assertRejects(
@@ -1503,6 +1506,7 @@ Deno.test('should verify ML-DSA-65 registration response', async () => {
     // Test happy path
     const verification = await verifyRegistrationResponse(options);
     assert(verification.verified);
+    assertEquals(verification.registrationInfo.pubKeyAlg, COSEALG.ML_DSA_65);
   } else {
     // Test no-PQC path
     const error = await assertRejects(

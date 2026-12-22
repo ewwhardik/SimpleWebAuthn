@@ -15,7 +15,7 @@ import { decodeClientDataJSON } from '../helpers/decodeClientDataJSON.ts';
 import { parseAuthenticatorData } from '../helpers/parseAuthenticatorData.ts';
 import { toHash } from '../helpers/toHash.ts';
 import { decodeCredentialPublicKey } from '../helpers/decodeCredentialPublicKey.ts';
-import { COSEKEYS, isPQCCOSEAlg } from '../helpers/cose.ts';
+import { type COSEALG, COSEKEYS, isPQCCOSEAlg } from '../helpers/cose.ts';
 import { convertAAGUIDToString } from '../helpers/convertAAGUIDToString.ts';
 import { parseBackupFlags } from '../helpers/parseBackupFlags.ts';
 import { matchExpectedRPID } from '../helpers/matchExpectedRPID.ts';
@@ -307,6 +307,7 @@ export async function verifyRegistrationResponse(
         counter,
         transports: response.response.transports,
       },
+      pubKeyAlg,
       attestationObject,
       userVerified: flags.uv,
       credentialDeviceType,
@@ -343,6 +344,7 @@ export async function verifyRegistrationResponse(
  * backed up. Always `false` for single-device credentials. **Should be kept in a DB for later
  * reference!**
  * @param registrationInfo.origin The origin of the website that the registration occurred on
+ * @param registrationInfo.pubKeyAlg The COSE algorithm ID of the credential's public key
  * @param registrationInfo?.rpID The RP ID that the registration occurred on, if one or more were
  * specified in the registration options
  * @param registrationInfo?.authenticatorExtensionResults The authenticator extensions returned
@@ -359,6 +361,7 @@ export type VerifiedRegistrationResponse = {
     passkeyProviderMetadata?: ProviderMetadata;
     credential: WebAuthnCredential;
     credentialType: 'public-key';
+    pubKeyAlg: COSEALG;
     attestationObject: Uint8Array_;
     userVerified: boolean;
     credentialDeviceType: CredentialDeviceType;
